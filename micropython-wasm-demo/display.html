@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='2' width='28' height='28' rx='6' fill='%230b1915'/%3E%3Cpolygon points='16,4 18,9 14,9' fill='%23facc15'/%3E%3Cpolygon points='16,8 25,22 7,22' fill='%2316a34a'/%3E%3Crect x='14' y='22' width='4' height='5' fill='%2392400e'/%3E%3Ccircle cx='14' cy='15' r='1.7' fill='%23ef4444'/%3E%3Ccircle cx='19' cy='18' r='1.7' fill='%23facc15'/%3E%3C/svg%3E">
+  <title>MicroPython LED Matrix — External Display</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #06110e;
+      color: #e2e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    main {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      padding: 1.25rem;
+    }
+
+    .board {
+      width: min(84vmin, 780px);
+      aspect-ratio: 1;
+      background: #081512;
+      border: 3px solid #1e3a32;
+      border-radius: 22px;
+      padding: min(3.2vmin, 28px);
+      box-shadow:
+        inset 0 0 32px rgba(0, 0, 0, 0.55),
+        0 18px 50px rgba(0, 0, 0, 0.45);
+    }
+
+    .led-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: min(1.8vmin, 16px);
+      width: 100%;
+      height: 100%;
+    }
+
+    .led {
+      border-radius: 50%;
+      background-color: #1e293b;
+      border: 1.5px solid #26423a;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65);
+      transition: background-color 60ms linear;
+    }
+
+    .bar {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-size: 0.95rem;
+      color: #94a3b8;
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #475569;
+      margin-right: 0.45rem;
+      vertical-align: middle;
+    }
+
+    .status-dot.live {
+      background: #22c55e;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
+    }
+
+    .fs-btn {
+      appearance: none;
+      border: 1.5px solid #355c50;
+      background: #132a23;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 0.35rem 0.8rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .fs-btn:hover {
+      background: #19382f;
+      border-color: #86efac;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="board">
+      <div id="ledGrid" class="led-grid" aria-label="External 8 by 8 NeoPixel LED matrix"></div>
+    </div>
+    <div class="bar">
+      <span id="statusText"><span id="statusDot" class="status-dot"></span>Waiting for main window...</span>
+      <button id="fsBtn" class="fs-btn" type="button">Fullscreen (F)</button>
+    </div>
+  </main>
+
+  <script type="module">
+    const ledGrid = document.getElementById("ledGrid");
+    const statusText = document.getElementById("statusText");
+    const fsBtn = document.getElementById("fsBtn");
+    const leds = [];
+
+    for (let i = 0; i < 64; i += 1) {
+      const led = document.createElement("div");
+      led.id = `led-${i}`;
+      led.className = "led";
+      ledGrid.appendChild(led);
+      leds.push(led);
+    }
+
+    function applyFrame(rgb) {
+      for (let i = 0; i < 64; i += 1) {
+        const r = rgb[i * 3] || 0;
+        const g = rgb[i * 3 + 1] || 0;
+        const b = rgb[i * 3 + 2] || 0;
+        const el = leds[i];
+        if (r === 0 && g === 0 && b === 0) {
+          el.style.backgroundColor = "#1e293b";
+          el.style.boxShadow = "inset 0 2px 6px rgba(0, 0, 0, 0.65)";
+        } else {
+          el.style.backgroundColor = `rgb(${r}, ${g}, ${b})`;
+          el.style.boxShadow = `0 0 22px rgba(${r}, ${g}, ${b}, 0.85)`;
+        }
+      }
+      statusText.innerHTML = '<span class="status-dot live"></span>Live · MicroPython 8×8 Display';
+    }
+
+    const channel = new BroadcastChannel("neopixel-matrix");
+    channel.addEventListener("message", (event) => {
+      const msg = event.data;
+      if (msg && msg.type === "frame" && msg.data && msg.data.length === 192) {
+        applyFrame(msg.data);
+      }
+    });
+    channel.postMessage({ type: "hello" });
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+
+    fsBtn.addEventListener("click", toggleFullscreen);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "f" || event.key === "F") {
+        toggleFullscreen();
+      }
+    });
+  </script>
+</body>
+</html>
