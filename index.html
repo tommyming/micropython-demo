@@ -305,6 +305,7 @@
 </head>
 <body>
   <main>
+    <!-- Header: boot timing and .wasm payload size badges -->
     <header>
       <h1>MicroPython Christmas LED Matrix</h1>
       <div class="status-row">
@@ -314,6 +315,7 @@
     </header>
 
     <div class="workspace">
+      <!-- Left pane: virtual 8x8 NeoPixel matrix (GP0) + hardware button (GP1) -->
       <section class="card">
         <div class="card-header">
           <h2 class="card-title">Holiday 8×8 NeoPixel Board</h2>
@@ -335,6 +337,7 @@
         </p>
       </section>
 
+      <!-- Right pane: live app.py editor and MicroPython stdout/stderr console -->
       <section class="card">
         <div class="card-header">
           <h2 class="card-title">app.py</h2>
@@ -364,9 +367,11 @@
     const resetBtn = document.getElementById("resetBtn");
     const popoutBtn = document.getElementById("popoutBtn");
 
+    // --- 1. Pop-out display sync (BroadcastChannel -> display.html) ---
     const ledChannel = new BroadcastChannel("neopixel-matrix");
     let lastFrame = new Uint8Array(192);
 
+    // Called from neopixel.py on every write() with 192 comma-separated RGB values.
     window.__broadcastLeds = (flatRgb) => {
       const parts = flatRgb.split(",");
       const data = new Uint8Array(192);
@@ -377,6 +382,7 @@
       ledChannel.postMessage({ type: "frame", data });
     };
 
+    // Replay the latest frame immediately when a newly opened display.html says hello.
     ledChannel.addEventListener("message", (event) => {
       if (event.data && event.data.type === "hello") {
         ledChannel.postMessage({ type: "frame", data: lastFrame });
@@ -387,6 +393,7 @@
       window.open("./display.html", "micropython-led-display", "width=760,height=820");
     });
 
+    // --- 2. Runtime state & virtual 8x8 LED grid initialization ---
     let mp = null;
     let machineMod = null;
     let defaultCode = "";
@@ -424,6 +431,7 @@
       ledChannel.postMessage({ type: "frame", data: lastFrame });
     }
 
+    // --- 3. Asset helpers: .wasm size badge & fetching Python source files ---
     async function updateWasmSize() {
       let bytes = 0;
 
@@ -460,6 +468,7 @@
       return res.text();
     }
 
+    // --- 4. Live execution controls (hot-reload app.py in MicroPython's VFS) ---
     function runCode() {
       if (!mp || !machineMod) {
         return;
@@ -470,6 +479,7 @@
 
       try {
         mp.FS.writeFile("app.py", codeEditor.value);
+        // Evict cached module so edits take effect cleanly on re-import.
         mp.runPython("import sys\nsys.modules.pop('app', None)\nimport app\n");
       } catch (err) {
         appendConsole(err.message || String(err), true);
@@ -485,6 +495,7 @@
       appendConsole("Stopped.");
     }
 
+    // --- 5. Boot MicroPython WASM, mount Python shims, and start app.py ---
     async function main() {
       try {
         const t0 = performance.now();

@@ -1,10 +1,14 @@
+# Browser shim for MicroPython's `machine` module.
+# Bridges Pin and Timer calls to the DOM and JS timers via `import js`.
 import js
 
+# Active handles tracked so Stop / Run can cleanly tear down a previous app.py run.
 _active_timers = []
 _active_irqs = []
 _irq_gen = 0
 
 
+# --- 1. Pin shim: maps GPIO IDs to DOM button elements (#btn-{pin_id}) ---
 class Pin:
     IN = 0
     OUT = 1
@@ -28,6 +32,7 @@ class Pin:
         if el is None or handler is None:
             return
         if trigger & Pin.IRQ_RISING:
+            # Capture current generation so stale listeners become no-ops after reset.
             gen = _irq_gen
 
             def _listener(_event):
@@ -38,6 +43,7 @@ class Pin:
             _active_irqs.append((el, "click", _listener))
 
 
+# --- 2. Timer shim: maps ONE_SHOT / PERIODIC to setTimeout / setInterval ---
 class Timer:
     ONE_SHOT = 0
     PERIODIC = 1
@@ -72,6 +78,7 @@ class Timer:
         self._handle = None
 
 
+# --- 3. Lifecycle cleanup (called by index.html on Stop / Run) ---
 def reset_timers():
     global _irq_gen
     _irq_gen += 1

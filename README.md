@@ -15,42 +15,34 @@ A self-contained, zero-build-step browser demo built for a 15-minute conference 
 ```text
 .
 ├── README.md
-└── micropython-wasm-demo/
-    ├── index.html          # Main UI, live app.py editor, and MicroPython loader
-    ├── display.html        # Fullscreen pop-out LED matrix for a second monitor
-    ├── app.py              # 6 Christmas LED patterns driven by Pin.irq and Timer
-    ├── machine.py          # Browser shim for machine.Pin and machine.Timer
-    ├── neopixel.py         # Browser shim for neopixel.NeoPixel + BroadcastChannel sync
-    ├── scripts/
-    │   └── fetch-vendor.sh # Re-downloads the pinned MicroPython Wasm build from jsDelivr
-    ├── vendor/
-    │   ├── micropython.mjs
-    │   └── micropython.wasm
-    └── README.md
+├── index.html          # Main UI, live app.py editor, and MicroPython loader
+├── display.html        # Fullscreen pop-out LED matrix for a second monitor
+├── app.py              # 6 Christmas LED patterns driven by Pin.irq and Timer
+├── machine.py          # Browser shim for machine.Pin and machine.Timer
+├── neopixel.py         # Browser shim for neopixel.NeoPixel + BroadcastChannel sync
+├── scripts/
+│   └── fetch-vendor.sh # Re-downloads the pinned MicroPython Wasm build from jsDelivr
+└── vendor/
+    ├── micropython.mjs
+    └── micropython.wasm
 ```
 
 ## Run locally
 
-1. Enter the demo directory:
-
-   ```bash
-   cd micropython-wasm-demo
-   ```
-
-2. Start a local HTTP server:
+1. Start a local HTTP server from the repository root:
 
    ```bash
    python3 -m http.server 8000
    ```
 
-3. Open `http://localhost:8000` in your browser.
+2. Open `http://localhost:8000` in your browser.
 
 Browsers block ES module imports over `file://` due to CORS rules and require the `application/wasm` MIME type for `.wasm` files, so a local HTTP server is required.
 
 To re-download the pinned MicroPython WebAssembly runtime into `vendor/`, run:
 
 ```bash
-./micropython-wasm-demo/scripts/fetch-vendor.sh
+./scripts/fetch-vendor.sh
 ```
 
 ## Reference

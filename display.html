@@ -103,6 +103,7 @@
 </head>
 <body>
   <main>
+    <!-- Full-screen mirror of the 8x8 matrix for a second monitor or projector -->
     <div class="board">
       <div id="ledGrid" class="led-grid" aria-label="External 8 by 8 NeoPixel LED matrix"></div>
     </div>
@@ -118,6 +119,7 @@
     const fsBtn = document.getElementById("fsBtn");
     const leds = [];
 
+    // --- 1. Build the 64 mirrored LED elements ---
     for (let i = 0; i < 64; i += 1) {
       const led = document.createElement("div");
       led.id = `led-${i}`;
@@ -126,6 +128,7 @@
       leds.push(led);
     }
 
+    // --- 2. Paint a flat 192-byte RGB frame received from index.html ---
     function applyFrame(rgb) {
       for (let i = 0; i < 64; i += 1) {
         const r = rgb[i * 3] || 0;
@@ -143,6 +146,7 @@
       statusText.innerHTML = '<span class="status-dot live"></span>Live · MicroPython 8×8 Display';
     }
 
+    // --- 3. BroadcastChannel handshake: request the current frame on open ---
     const channel = new BroadcastChannel("neopixel-matrix");
     channel.addEventListener("message", (event) => {
       const msg = event.data;
@@ -152,6 +156,7 @@
     });
     channel.postMessage({ type: "hello" });
 
+    // --- 4. Presentation fullscreen toggle (button or F key) ---
     function toggleFullscreen() {
       if (!document.fullscreenElement) {
         document.documentElement.requestFullscreen?.().catch(() => {});

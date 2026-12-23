@@ -1,11 +1,16 @@
+# Demo app: standard MicroPython code driving a virtual 8x8 NeoPixel matrix.
+# Nothing here knows about the browser — machine.py and neopixel.py bridge the APIs.
 import math
 from machine import Pin, Timer
 import neopixel
 
+# --- 1. Hardware setup (GP0 = LED matrix, GP1 = Next Pattern button) ---
 WIDTH = 8
 np = neopixel.NeoPixel(Pin(0), WIDTH * WIDTH)
 btn = Pin(1, Pin.IN)
 
+# --- 2. Sprite bitmaps & palette ---
+# Legend: * star, G foliage, T trunk, . sky/snow
 TREE = [
     "...**...",
     "..GGGG..",
@@ -17,6 +22,7 @@ TREE = [
     "...TT...",
 ]
 
+# Legend: R wrapping paper, Y ribbon, B bow, . background
 GIFT = [
     ".BB..BB.",
     "..BBBB..",
@@ -30,10 +36,13 @@ GIFT = [
 
 ORNAMENTS = [(3, 1), (2, 2), (5, 2), (4, 3), (1, 4), (6, 4), (2, 5), (5, 5), (3, 6), (6, 6)]
 PALETTE = [(239, 68, 68), (250, 204, 21), (56, 189, 248), (244, 63, 94)]
+
+# Shared animation state
 tick = 0
 mode_idx = 0
 
 
+# --- 3. Pattern renderers (each writes RGB tuples into np for a given step) ---
 def draw_tree(step, snowstorm=False):
     for y in range(WIDTH):
         for x in range(WIDTH):
@@ -50,6 +59,7 @@ def draw_tree(step, snowstorm=False):
                 color = (224, 242, 254) if flake else (6, 18, 30)
             np[y * WIDTH + x] = color
 
+    # Twinkling ornaments overlaid on top of the tree foliage
     for i, (x, y) in enumerate(ORNAMENTS):
         if (step + i) % 3 == 0:
             np[y * WIDTH + x] = PALETTE[(step + i) % len(PALETTE)]
@@ -66,6 +76,7 @@ def draw_fireplace(step):
     for y in range(WIDTH):
         height = 7 - y
         for x in range(WIDTH):
+            # Sine wave creates flickering flames centered around columns 3-4
             flame = 4.6 - abs(x - 3.5) * 0.65 + math.sin(step * 0.7 + x * 1.4) * 1.1
             if height < 1.5:
                 color = (185, 28, 28) if (x + step) % 2 == 0 else (220, 48, 16)
@@ -97,6 +108,7 @@ def draw_gift_box(step):
 def draw_aurora(step):
     for y in range(WIDTH):
         for x in range(WIDTH):
+            # Two overlapping sine waves form the drifting ribbon band
             wave = 2.8 + math.sin(x * 0.65 + step * 0.25) * 1.4 + math.sin(x * 0.35 - step * 0.15) * 0.7
             d = y - wave
             if -1.1 <= d <= 0.4:
@@ -110,6 +122,7 @@ def draw_aurora(step):
             np[y * WIDTH + x] = color
 
 
+# --- 4. Mode registry (order cycled by the GP1 button) ---
 MODES = [
     ("Christmas Tree", lambda s: draw_tree(s, False)),
     ("Snowstorm", lambda s: draw_tree(s, True)),
@@ -120,6 +133,7 @@ MODES = [
 ]
 
 
+# --- 5. Render loop & button interrupt ---
 def render():
     MODES[mode_idx][1](tick)
     np.write()
@@ -138,6 +152,7 @@ def next_mode(pin):
     render()
 
 
+# --- 6. Startup: attach IRQ handler and start 180 ms periodic timer ---
 btn.irq(trigger=Pin.IRQ_RISING, handler=next_mode)
 timer = Timer()
 timer.init(period=180, mode=Timer.PERIODIC, callback=frame)
