@@ -21,7 +21,8 @@ A self-contained, zero-build-step browser demo built for a 15-minute conference 
 ├── machine.py          # Browser shim for machine.Pin and machine.Timer
 ├── neopixel.py         # Browser shim for neopixel.NeoPixel + BroadcastChannel sync
 ├── pico/
-│   └── led_test.py     # Standalone Raspberry Pi Pico matrix hardware test
+│   ├── led_test.py     # Standalone Raspberry Pi Pico matrix hardware test
+│   └── main.py         # Six-pattern Raspberry Pi Pico hardware demo
 ├── scripts/
 │   └── fetch-vendor.sh # Re-downloads the pinned MicroPython Wasm build from jsDelivr
 └── vendor/
@@ -52,21 +53,28 @@ To re-download the pinned MicroPython WebAssembly runtime into `vendor/`, run:
 `pico/led_test.py` is a standalone test, not the six-pattern demo. It lights one
 LED at a time in red, green, then blue, and prints its index to reveal the
 matrix's wiring order. No button or particular matrix layout is required.
+`pico/main.py` runs the six animated patterns on the Pico and cycles them with
+a physical button.
 
 Suggested wiring for an 8x8 WS2812B matrix:
 
 - Connect Pico GP0 (physical pin 1) to the matrix's **DIN**, preferably through
   a 3.3 V-to-5 V logic level shifter and a series data resistor.
+- Connect a momentary button between Pico GP1 (physical pin 2) and 3.3 V.
+  `pico/main.py` enables GP1's internal pull-down resistor.
 - Power the matrix from a suitable regulated 5 V supply rated for the matrix;
   connect the supply ground, matrix ground, and Pico GND (e.g. physical pin 3)
   together. Do not power the matrix from a GPIO pin.
 - Disconnect power while wiring and check the matrix's labels and ratings first.
 
-Install MicroPython on the Pico, then copy **only** `pico/led_test.py` to it
-(for example with Thonny) and run it. Do not copy the repository's `machine.py`
-or `neopixel.py`: those are browser-only shims. The Pico firmware must provide
-the `neopixel` module. Adjust `LED_PIN` in the test if using a different GPIO.
-Stop the script with Ctrl+C; it attempts to turn off the LEDs on exit.
+Install MicroPython on the Pico. First run `pico/led_test.py` (for example with
+Thonny) to verify the matrix wiring order. Then copy `pico/main.py` to the Pico
+as `main.py` to run the six-pattern demo. Do not copy the repository's
+`machine.py` or `neopixel.py`: those are browser-only shims. The Pico firmware
+must provide the `neopixel` module. The demo assumes an 8x8 matrix wired in
+row-major order; adjust its drawing/index mapping if your test shows a
+different order. Press the button to change patterns. Stop with Ctrl+C; the
+script attempts to turn off the LEDs on exit.
 
 ## Reference
 
